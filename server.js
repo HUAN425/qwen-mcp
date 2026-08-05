@@ -1,6 +1,6 @@
 /**
  * Qwen MCP Server
- * 把阿里云百炼（DashScope）的通义千问（Qwen）模型接入任意 MCP 客户端：
+ * 把阿里云百炼（DashScope）的通义千问（Qwen）模型接入 Reasonix：
  *   - qwen_vision : 用 qwen3-vl-plus 视觉模型理解本地图片 / 图片 URL
  *   - qwen_search : 用 qwen-plus 开启联网搜索（enable_search），返回带来源的实时信息
  *   - qwen_chat   : 通用文本对话
@@ -77,8 +77,8 @@ function os_homedir() {
   return require("node:os").homedir();
 }
 
-/** 调用百炼 OpenAI 兼容接口 */
-async function chat(messages, { model, enableSearch = false, maxTokens } = {}) {
+/** 调用百炼 OpenAI 兼容接口（对话与视觉） */
+async function chat(messages, { model, maxTokens } = {}) {
   const cfg = loadConfig();
   if (!cfg.apiKey) {
     throw new Error(
@@ -86,7 +86,6 @@ async function chat(messages, { model, enableSearch = false, maxTokens } = {}) {
     );
   }
   const body = { model, messages };
-  if (enableSearch) body.enable_search = true;
   if (maxTokens) body.max_tokens = maxTokens;
 
   const controller = new AbortController();
@@ -260,7 +259,7 @@ server.tool(
     prompt: z
       .string()
       .optional()
-      .describe("关于图片的问题或指令；省略时默认要求模型详细描述图片内容"),
+      .describe("关于图片的问题或指令；省略时默认要求模型简要描述（150 字内）"),
     detail: z
       .enum(["low", "high"])
       .optional()
