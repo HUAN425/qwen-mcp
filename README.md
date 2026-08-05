@@ -78,6 +78,8 @@ cp config.example.json config.json   # Windows: copy config.example.json config.
 
 ### 3. 注册到 MCP 客户端 / Register with your client
 
+> ✅ **兼容性**：本项目基于标准 MCP 协议（官方 `@modelcontextprotocol/sdk`，stdio 传输），已使用**官方 SDK 的独立 Client** 验证握手、工具枚举与真实调用，**不依赖任何特定客户端**。任何支持标准 MCP 的客户端均可使用，包括但不限于 Claude Desktop、Cursor、Reasonix、VS Code Copilot 等。
+
 **Claude Desktop** — `claude_desktop_config.json`：
 
 ```json
