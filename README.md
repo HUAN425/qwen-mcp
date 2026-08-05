@@ -1,7 +1,7 @@
-# Qwen MCP Server
+# Reasonix Qwen MCP Server
 
-> 把阿里云百炼（DashScope）的通义千问（Qwen）模型接入任何 MCP 客户端（Claude Desktop、Reasonix、Cursor 等）。
-> Connect Alibaba Cloud DashScope Qwen models to any MCP client (Claude Desktop, Reasonix, Cursor, etc.).
+> 专为 **Reasonix** 设计的 MCP 插件：把阿里云百炼（DashScope）的通义千问（Qwen）模型接入 Reasonix，提供视觉理解、联网搜索、通用对话三个工具。
+> A Qwen MCP server built for Reasonix: vision understanding, real web search and chat via Alibaba Cloud DashScope.
 
 一个轻量 Node.js MCP server，提供三个即用工具：**视觉理解（qwen3-vl-plus）**、**真实联网搜索（enable_search）**、**通用文本对话（qwen-plus）**。
 
@@ -36,7 +36,7 @@ A lightweight Node.js MCP server exposing three ready-to-use tools: **vision (qw
 ### 1. 安装 / Install
 
 ```bash
-git clone https://github.com/HUAN425/qwen-mcp.git qwen-mcp
+git clone https://github.com/HUAN425/reasonix-qwen-mcp.git qwen-mcp
 cd qwen-mcp
 npm install
 ```
