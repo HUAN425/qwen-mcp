@@ -1,0 +1,29 @@
+{
+  "name": "qwen-mcp",
+  "version": "1.0.0",
+  "description": "MCP server connecting Alibaba Cloud DashScope Qwen models: qwen3-vl-plus vision, real web search (enable_search) and chat",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test-handshake.js"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "qwen",
+    "dashscope",
+    "vision",
+    "web-search",
+    "alibaba-cloud",
+    "llm"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.30.0",
+    "sharp": "^0.35.3",
+    "zod": "^3.25.76"
+  }
+}

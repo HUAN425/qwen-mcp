@@ -1,0 +1,7 @@
+{
+  "apiKey": "sk-REPLACE-WITH-YOUR-DASHSCOPE-API-KEY",
+  "baseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+  "visionModel": "qwen3-vl-plus",
+  "searchModel": "qwen-plus",
+  "chatModel": "qwen-plus"
+}
