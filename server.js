@@ -41,6 +41,9 @@ const MIME_BY_EXT = {
 const MAX_IMAGE_EDGE = 1568;
 const JPEG_QUALITY = 82;
 const COMPRESS_MIN_BYTES = 300 * 1024; // 小于 300KB 的图不折腾，直接原样上传
+const MAX_DOWNLOAD_BYTES = 10 * 1024 * 1024; // 网络图片下载大小上限 10MB
+const API_TIMEOUT_MS = 180_000; // 模型调用超时
+const DOWNLOAD_TIMEOUT_MS = 10_000; // 图片下载超时
 
 // 配置缓存：启动后首次读取生效，避免每次调用都读文件
 let _configCache = null;
@@ -51,8 +54,13 @@ function loadConfig() {
   let file = {};
   try {
     file = JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8"));
-  } catch {
-    // 没有 config.json 也允许，仅用环境变量
+  } catch (err) {
+    // 没有 config.json 或解析失败都允许，仅用环境变量
+    if (err?.code !== "ENOENT") {
+      console.error(
+        `[qwen-mcp] 警告: config.json 解析失败，已回退默认值: ${err?.message}`
+      );
+    }
   }
   _configCache = {
     apiKey: process.env.DASHSCOPE_API_KEY || file.apiKey || "",
@@ -89,7 +97,7 @@ async function chat(messages, { model, maxTokens } = {}) {
   if (maxTokens) body.max_tokens = maxTokens;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 180_000);
+  const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
   try {
     const resp = await fetch(`${cfg.baseUrl}/chat/completions`, {
       method: "POST",
@@ -104,8 +112,18 @@ async function chat(messages, { model, maxTokens } = {}) {
       const text = await resp.text();
       throw new Error(`DashScope API ${resp.status}: ${text.slice(0, 500)}`);
     }
-    const data = await resp.json();
+    let data;
+    try {
+      data = await resp.json();
+    } catch {
+      throw new Error("DashScope 响应不是有效 JSON");
+    }
     return data.choices?.[0]?.message?.content ?? JSON.stringify(data);
+  } catch (err) {
+    if (err?.name === "AbortError") {
+      throw new Error(`请求超时（${API_TIMEOUT_MS / 1000} 秒），请重试`);
+    }
+    throw err;
   } finally {
     clearTimeout(timer);
   }
@@ -135,7 +153,7 @@ async function chatNativeSearch(messages, { model, maxTokens } = {}) {
   };
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 180_000);
+  const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
   try {
     const resp = await fetch(
       "https://dashscope.aliyuncs.com/api/v1/services/aigc/text-generation/generation",
@@ -153,10 +171,20 @@ async function chatNativeSearch(messages, { model, maxTokens } = {}) {
       const text = await resp.text();
       throw new Error(`DashScope API ${resp.status}: ${text.slice(0, 500)}`);
     }
-    const data = await resp.json();
+    let data;
+    try {
+      data = await resp.json();
+    } catch {
+      throw new Error("DashScope 响应不是有效 JSON");
+    }
     const content = data.output?.choices?.[0]?.message?.content ?? JSON.stringify(data);
     const searchCount = data.usage?.plugins?.search?.count;
     return { content, searchCount };
+  } catch (err) {
+    if (err?.name === "AbortError") {
+      throw new Error(`请求超时（${API_TIMEOUT_MS / 1000} 秒），请重试`);
+    }
+    throw err;
   } finally {
     clearTimeout(timer);
   }
@@ -201,6 +229,9 @@ async function toDataUrlSmart(filePath) {
   } catch {
     throw new Error(`本地图片不存在: ${filePath}`);
   }
+  if (!stat.isFile()) {
+    throw new Error(`不是文件: ${filePath}`);
+  }
   if (stat.size <= COMPRESS_MIN_BYTES) {
     // 体积小但分辨率可能超高，读一下尺寸再决定
     try {
@@ -216,16 +247,34 @@ async function toDataUrlSmart(filePath) {
   return compressed || toDataUrl(filePath);
 }
 
-/** 网络图片：下载 → 压缩成 data URL；下载/处理失败返回 null（调用方回退原 URL） */
+/**
+ * 网络图片：下载（限 10MB）→ 压缩成 data URL；
+ * 下载超限/失败/压缩失败均返回 null（调用方回退原 URL）。
+ */
 async function toDataUrlFromUrl(url) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 10_000);
+  const timer = setTimeout(() => controller.abort(), DOWNLOAD_TIMEOUT_MS);
   try {
     const resp = await fetch(url, { signal: controller.signal });
     if (!resp.ok) return null;
-    const arr = Buffer.from(await resp.arrayBuffer());
-    const compressed = await prepareImageDataUrl(arr);
-    return compressed || "data:image/jpeg;base64," + arr.toString("base64");
+    const contentLength = Number(resp.headers.get("content-length") || 0);
+    if (contentLength > MAX_DOWNLOAD_BYTES) return null;
+    const reader = resp.body?.getReader();
+    if (!reader) return null;
+    const chunks = [];
+    let total = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.length;
+      if (total > MAX_DOWNLOAD_BYTES) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+    const arr = Buffer.concat(chunks);
+    return await prepareImageDataUrl(arr); // 压缩失败返回 null
   } catch {
     return null;
   } finally {

@@ -30,14 +30,6 @@ function send(obj) {
   child.stdin.write(JSON.stringify(obj) + "\n");
 }
 
-const timeout = setTimeout(() => {
-  console.error("超时，退出");
-  child.kill();
-  process.exit(1);
-}, 15000);
-
-child.stdin.on("error", (e) => console.error("stdin error:", e.message));
-
 send({
   jsonrpc: "2.0",
   id: 1,
@@ -49,22 +41,33 @@ send({
   },
 });
 
-setTimeout(() => {
-  send({ jsonrpc: "2.0", method: "notifications/initialized" });
-  send({ jsonrpc: "2.0", id: 2, method: "tools/list" });
-}, 500);
+send({ jsonrpc: "2.0", method: "notifications/initialized" });
+send({ jsonrpc: "2.0", id: 2, method: "tools/list" });
 
-setTimeout(() => {
-  clearTimeout(timeout);
+const startedAt = Date.now();
+const deadline = startedAt + 15000;
+const poll = setInterval(() => {
   const init = responses.find((r) => r.id === 1);
   const tools = responses.find((r) => r.id === 2);
-  if (!init) {
-    console.error("❌ 未收到 initialize 响应，responses =", JSON.stringify(responses));
+  if (init && tools) {
+    clearInterval(poll);
+    finish(init, tools);
+  } else if (Date.now() > deadline) {
+    clearInterval(poll);
+    console.error("❌ 15 秒内未收到全部响应，responses =", JSON.stringify(responses));
     child.kill();
     process.exit(1);
   }
-  console.log("✅ initialize 响应: serverInfo =", JSON.stringify(init.result?.serverInfo));
-  if (!tools || !tools.result?.tools?.length) {
+}, 200);
+
+function finish(init, tools) {
+  if (init.error || !init.result?.serverInfo) {
+    console.error("❌ initialize 返回错误:", JSON.stringify(init.error || init));
+    child.kill();
+    process.exit(1);
+  }
+  console.log("✅ initialize 响应: serverInfo =", JSON.stringify(init.result.serverInfo));
+  if (tools.error || !tools.result?.tools?.length) {
     console.error("❌ tools/list 异常:", JSON.stringify(tools));
     child.kill();
     process.exit(1);
@@ -76,4 +79,4 @@ setTimeout(() => {
   }
   child.kill();
   process.exit(0);
-}, 2000);
+}

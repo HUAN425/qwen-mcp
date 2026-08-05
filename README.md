@@ -21,14 +21,14 @@ A lightweight Node.js MCP server exposing three ready-to-use tools: **vision (qw
 
 关键特性：
 
-- 🖼️ **视觉提速**：本地图片自动用 `sharp` 预压缩（>300KB 或分辨率 >1568px 才压缩，小图零损耗），网络图片先下载压缩再送模型；
+> - 🖼️ **视觉提速**：本地图片自动用 `sharp` 预压缩（>300KB 或分辨率 >1568px 才压缩，小图零损耗），网络图片先下载压缩再送模型（下载限 10MB）；
 - 🔍 **真联网**：走百炼**原生**接口的 `enable_search`（OpenAI 兼容端点会静默忽略该参数，详见下方"工作原理"）；
 - ⚡ **生成长度可控**：`max_tokens` 参数随时可调，快慢由你决定；
 - 🔐 **Key 安全**：支持环境变量 `DASHSCOPE_API_KEY` 或本地 `config.json`（已被 `.gitignore` 忽略，不会入库）。
 
 ## 📦 环境要求 / Requirements
 
-- Node.js ≥ 18（内置 `fetch`）
+- Node.js ≥ 20.9（内置 `fetch`）
 - 阿里云百炼（DashScope）API Key：https://bailian.console.aliyun.com/
 
 ## 🚀 快速开始 / Quick Start
@@ -69,7 +69,7 @@ cp config.example.json config.json   # Windows: copy config.example.json config.
 ```jsonc
 {
   "apiKey": "sk-...",                                  // 必填；环境变量优先
-  "baseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1", // 可选
+  "baseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1", // 可选；仅影响对话与视觉，联网搜索固定使用国内原生端点
   "visionModel": "qwen3-vl-plus",                      // 可选，视觉模型
   "searchModel": "qwen-plus",                          // 可选，搜索模型
   "chatModel": "qwen-plus"                             // 可选，对话模型
@@ -144,7 +144,8 @@ qwen-mcp/
 ## 🔒 安全说明 / Security
 
 - `config.json`、`node_modules/` 已在 `.gitignore` 中，不会提交到仓库；
-- 请勿将任何真实 API Key 写入会进入版本库的文件。
+- 请勿将任何真实 API Key 写入会进入版本库的文件；
+- ⚠️ `qwen_vision` 可读取本机任意路径的图片文件并发送至阿里云，请仅在可信环境使用；网络图片下载上限 10MB，超限自动回退原 URL。
 
 ## 📄 许可证 / License
 
