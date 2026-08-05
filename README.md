@@ -98,7 +98,7 @@ cp config.example.json config.json   # Windows: copy config.example.json config.
   "mcpServers": {
     "qwen-mcp": {
       "command": "node",
-      "args": ["D:\\开源项目\\qwen-mcp\\server.js"]
+      "args": ["/absolute/path/to/qwen-mcp/server.js"]
     }
   }
 }
