@@ -7,7 +7,7 @@
 
 A lightweight Node.js MCP server exposing three ready-to-use tools: **vision (qwen3-vl-plus)**, **real web search (enable_search)**, **chat (qwen-plus)**.
 
-> 📖 详细中文使用手册：**[使用说明.md](./使用说明.md)**　|　🤖 **Reasonix 用户请看**：**[Reasonix自动安装指南.md](./Reasonix自动安装指南.md)**（下载后让 Reasonix 自己配置安装）
+> 📖 详细中文使用手册：**[使用说明.md](./使用说明.md)**
 
 ---
 
@@ -32,6 +32,8 @@ A lightweight Node.js MCP server exposing three ready-to-use tools: **vision (qw
 - 阿里云百炼（DashScope）API Key：https://bailian.console.aliyun.com/
 
 ## 🚀 快速开始 / Quick Start
+
+> 🤖 **Reasonix 用户**：无需手动配置——克隆/下载本项目后，在 Reasonix 中打开项目目录，直接让 Reasonix "安装并配置这个 MCP 插件"，它会自动注册、连接并引导你填写 API Key。
 
 ### 1. 安装 / Install
 
