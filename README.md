@@ -36,7 +36,7 @@ A lightweight Node.js MCP server exposing three ready-to-use tools: **vision (qw
 ### 1. 安装 / Install
 
 ```bash
-git clone <your-repo-url> qwen-mcp
+git clone https://github.com/HUAN425/qwen-mcp.git qwen-mcp
 cd qwen-mcp
 npm install
 ```
